@@ -1,0 +1,10 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Launch StratForge C9 Command Dashboard" type="PythonConfigurationType" factoryName="Python">
+    <module name="stratforge-c9" />
+    <option name="SCRIPT_NAME" value="-m" />
+    <option name="PARAMETERS" value="http.server 8099 --directory web" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <option name="MODULE_MODE" value="true" />
+    <method v="2" />
+  </configuration>
+</component>

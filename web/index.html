@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StratForge C9 — VALORANT &amp; LoL Draft-to-Economy Tactical Copilot</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='%23070B14' stroke='%2300AEEF' stroke-width='4'/%3E%3Cpath d='M16 42 L32 16 L48 42 Z' fill='none' stroke='%2300AEEF' stroke-width='4.5'/%3E%3Ccircle cx='32' cy='34' r='5' fill='%239D4EDD'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #070B14;
+    --panel: #0F172A;
+    --panel-2: #16213A;
+    --border: #233354;
+    --c9: #00AEEF;
+    --c9-soft: rgba(0, 174, 239, 0.16);
+    --jb-purple: #A855F7;
+    --jb-orange: #FF6B35;
+    --green: #00E59B;
+    --green-soft: rgba(0, 229, 155, 0.14);
+    --red: #FF4D6D;
+    --red-soft: rgba(255, 77, 109, 0.16);
+    --amber: #FFB703;
+    --ink: #F1F5F9;
+    --muted: #94A3B8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: radial-gradient(circle at 18% 0%, #0D1E3A 0%, var(--bg) 48%);
+    color: var(--ink);
+    line-height: 1.45;
+  }
+  .topbar {
+    background: rgba(7, 11, 20, 0.94);
+    border-bottom: 2px solid var(--c9);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand h1 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: 0.02em; }
+  .brand .sub { font-size: 11px; color: #7DD3FC; }
+  .game-switch { display: flex; gap: 8px; }
+  .gbtn {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--muted);
+    padding: 7px 16px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    letter-spacing: 0.03em;
+  }
+  .gbtn.active {
+    background: linear-gradient(135deg, #00AEEF 0%, #2563EB 100%);
+    color: #fff;
+    border-color: #38BDF8;
+    box-shadow: 0 0 14px rgba(0, 174, 239, 0.35);
+  }
+  .jb-badge {
+    background: linear-gradient(135deg, rgba(168,85,247,0.22), rgba(255,107,53,0.22));
+    border: 1px solid rgba(168,85,247,0.55);
+    color: #E9D5FF;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+
+  .grid {
+    max-width: 1440px;
+    margin: 18px auto;
+    padding: 0 20px 30px;
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } }
+  .col { display: flex; flex-direction: column; gap: 16px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid #1E2D4A;
+  }
+  .card-title { margin: 0; font-size: 14.5px; font-weight: 800; letter-spacing: 0.02em; color: #F8FAFC; }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .tag-c9 { background: var(--c9-soft); color: #38BDF8; border: 1px solid rgba(0,174,239,0.45); }
+  .tag-red { background: var(--red-soft); color: #FF758F; border: 1px solid rgba(255,77,109,0.45); }
+  .tag-green { background: var(--green-soft); color: #34D399; border: 1px solid rgba(0,229,155,0.45); }
+  .tag-purple { background: rgba(168,85,247,0.18); color: #D8B4FE; border: 1px solid rgba(168,85,247,0.45); }
+
+  /* Win Probability Meter */
+  .prob-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .prob-big { font-size: 28px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .prob-bar {
+    height: 16px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--red);
+    border: 1px solid #334155;
+    margin-bottom: 12px;
+  }
+  .prob-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #00AEEF 0%, #38BDF8 100%);
+    transition: width 0.25s ease;
+  }
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .stat-box {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .stat-box .k { font-size: 10.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+  .stat-box .v { font-size: 16px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  /* Draft Slots */
+  .draft-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .team-box {
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px;
+  }
+  .team-box.blue { border-top: 3px solid var(--c9); }
+  .team-box.red { border-top: 3px solid var(--red); }
+  .slot-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; min-height: 36px; }
+  .pick-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .pick-chip.blue { background: var(--c9-soft); color: #E0F2FE; border-color: rgba(0,174,239,0.5); }
+  .pick-chip.red { background: var(--red-soft); color: #FFE4E6; border-color: rgba(255,77,109,0.5); }
+  .pick-chip.ban { background: #1E293B; color: #94A3B8; text-decoration: line-through; border-color: #475569; }
+  .pick-chip small { opacity: 0.75; font-weight: 600; }
+
+  .mode-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .mode-btns { display: flex; gap: 6px; }
+  .mbtn {
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--muted);
+    padding: 5px 11px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mbtn.active-blue { background: var(--c9); color: #04131E; border-color: #38BDF8; }
+  .mbtn.active-red { background: var(--red); color: #fff; border-color: #FF758F; }
+  .mbtn.active-ban { background: #475569; color: #fff; border-color: #94A3B8; }
+
+  .roster-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+  }
+  .unit-btn {
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--ink);
+    border-radius: 7px;
+    padding: 7px 9px;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.1s;
+  }
+  .unit-btn:hover:not(:disabled) { border-color: var(--c9); transform: translateY(-1px); }
+  .unit-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .unit-btn .u-name { font-size: 12.5px; font-weight: 800; display: block; }
+  .unit-btn .u-role { font-size: 10.5px; color: var(--muted); }
+
+  .rec-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 12px; }
+  .rec-card {
+    background: linear-gradient(145deg, #10243E, #0F172A);
+    border: 1px solid rgba(0, 174, 239, 0.45);
+    border-radius: 8px;
+    padding: 10px 11px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .btn-lock {
+    background: var(--c9);
+    color: #031521;
+    border: none;
+    border-radius: 5px;
+    padding: 5px 9px;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .btn-lock:hover { background: #38BDF8; }
+  .warn-strip {
+    background: rgba(255, 183, 3, 0.12);
+    border: 1px solid rgba(255, 183, 3, 0.45);
+    color: #FDE68A;
+    border-radius: 7px;
+    padding: 7px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    display: none;
+  }
+  .warn-strip.visible { display: block; }
+
+  /* Right Column: Economy Monte Carlo & Opponent Clustering */
+  .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .ctrl label { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .ctrl input[type="range"] { width: 100%; accent-color: var(--c9); cursor: pointer; }
+  .ctrl select {
+    width: 100%;
+    background: var(--panel-2);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 12.5px;
+  }
+  .econ-list { display: flex; flex-direction: column; gap: 8px; }
+  .econ-row {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+  }
+  .econ-row.best {
+    border-color: var(--green);
+    background: linear-gradient(90deg, rgba(0,229,155,0.14), rgba(15,23,42,0.9));
+  }
+  .econ-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; }
+  .econ-bar { height: 6px; background: #1E293B; border-radius: 4px; overflow: hidden; margin: 6px 0; }
+  .econ-bar > div { height: 100%; background: linear-gradient(90deg, var(--c9), var(--green)); }
+  .econ-meta { font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; }
+
+  .opp-tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .opp-btn {
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--muted);
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .opp-btn.active { background: var(--jb-purple); color: #fff; border-color: #C084FC; }
+  .strat-list { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; color: #CBD5E1; display: flex; flex-direction: column; gap: 5px; }
+  .mono { font-family: Consolas, "Courier New", monospace; font-size: 11.5px; }
+  .footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 8px 16px 24px; }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="2" y="2" width="60" height="60" rx="14" fill="#0F172A" stroke="#00AEEF" stroke-width="3.5"/>
+        <path d="M16 44 L32 14 L48 44 Z" fill="none" stroke="#00AEEF" stroke-width="4" stroke-linejoin="round"/>
+        <circle cx="32" cy="34" r="6" fill="#A855F7" stroke="#FFFFFF" stroke-width="2"/>
+      </svg>
+      <div>
+        <h1>STRATFORGE C9 · Tactical Draft &amp; Economy Copilot</h1>
+        <div class="sub">Cloud9 × JetBrains Sky's The Limit 2026 · Real-Time VALORANT &amp; LoL Decision Engine</div>
+      </div>
+    </div>
+
+    <div class="game-switch" role="tablist">
+      <button class="gbtn active" id="btnGameVal" data-game="valorant" type="button">VALORANT</button>
+      <button class="gbtn" id="btnGameLol" data-game="lol" type="button">League of Legends</button>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:10px;">
+      <span class="jb-badge">PyCharm · WebStorm · Junie Ready</span>
+      <button class="mbtn" id="resetDraftBtn" type="button">Reset Match</button>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- Left Column: Draft Win Prob + Interactive BP + Counter Heatmap -->
+    <section class="col">
+      <article class="card">
+        <div class="card-head">
+          <h2 class="card-title">Live Draft-to-Win Probability Engine (Logistic Synergy + Counter + Role Integrity)</h2>
+          <span class="tag tag-c9" id="activeGameTag">VALORANT 5V5</span>
+        </div>
+
+        <div class="prob-header">
+          <div><span class="tag tag-c9">CLOUD9 (BLUE)</span> <span class="prob-big" style="color:#38BDF8;" id="blueWinTxt">50.0%</span></div>
+          <div class="mono" id="netAdvTxt">Net Advantage: 0.0 pts</div>
+          <div><span class="prob-big" style="color:#FF758F;" id="redWinTxt">50.0%</span> <span class="tag tag-red">OPPONENT (RED)</span></div>
+        </div>
+        <div class="prob-bar"><div class="prob-fill" id="winProbFill" style="width:50%;"></div></div>
+
+        <div class="stat-row">
+          <div class="stat-box"><div class="k">Base Meta Delta</div><div class="v" id="stBase">0.0</div></div>
+          <div class="stat-box"><div class="k">C9 Synergy</div><div class="v" id="stSyn" style="color:#38BDF8;">0.0</div></div>
+          <div class="stat-box"><div class="k">Counter Edge</div><div class="v" id="stCtr">0.0</div></div>
+          <div class="stat-box"><div class="k">Role Integrity</div><div class="v" id="stRole">0.0</div></div>
+        </div>
+
+        <div class="warn-strip" id="roleWarnStrip"></div>
+
+        <div class="draft-cols">
+          <div class="team-box blue">
+            <div style="font-size:12px; font-weight:800; color:#38BDF8;">CLOUD9 PICKS (<span id="blueCount">0</span>/5) · Click chip to remove</div>
+            <div class="slot-list" id="blueSlots"></div>
+          </div>
+          <div class="team-box red">
+            <div style="font-size:12px; font-weight:800; color:#FF758F;">OPPONENT PICKS (<span id="redCount">0</span>/5) · Click chip to remove</div>
+            <div class="slot-list" id="redSlots"></div>
+          </div>
+        </div>
+
+        <div class="mode-bar">
+          <div class="mode-btns">
+            <button class="mbtn active-blue" id="modeBlue" type="button">+ Pick Cloud9 (Blue)</button>
+            <button class="mbtn" id="modeRed" type="button">+ Pick Opponent (Red)</button>
+            <button class="mbtn" id="modeBan" type="button">× Add Ban</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;" id="banStrip"></div>
+        </div>
+
+        <div class="roster-grid" id="rosterGrid"></div>
+
+        <div style="margin-top:14px;">
+          <div style="font-size:12px; font-weight:800; color:#7DD3FC; text-transform:uppercase; letter-spacing:0.04em;">
+            AI Next-Pick Counter Recommender (Marginal Win-Probability Gain)
+          </div>
+          <div class="rec-grid" id="recGrid"></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h3 class="card-title">Live Head-to-Head Counter Matrix Heatmap (Blue vs Red)</h3>
+          <span class="tag tag-purple">Real-Time Pairwise Edge</span>
+        </div>
+        <svg id="heatmapSvg" width="100%" height="205" viewBox="0 0 760 205" role="img" aria-label="Counter Matrix Heatmap"></svg>
+      </article>
+    </section>
+
+    <!-- Right Column: Monte Carlo Economy Sandbox + Opponent K-Means Counter-Strat -->
+    <aside class="col">
+      <article class="card">
+        <div class="card-head">
+          <h3 class="card-title">2,000-Trial Seeded Monte Carlo Economy Sandbox</h3>
+          <span class="tag tag-green" id="econRecBadge">ECO_SAVE</span>
+        </div>
+
+        <div class="ctrl-grid">
+          <div class="ctrl">
+            <label><span id="lblOurCred">C9 Avg Credits</span> <strong class="mono" id="valOurCred">2900</strong></label>
+            <input type="range" id="rngOurCred" min="800" max="6000" step="100" value="2900">
+          </div>
+          <div class="ctrl">
+            <label><span id="lblEnemyCred">Enemy Avg Credits</span> <strong class="mono" id="valEnemyCred">4500</strong></label>
+            <input type="range" id="rngEnemyCred" min="800" max="6000" step="100" value="4500">
+          </div>
+          <div class="ctrl">
+            <label for="selStreak"><span id="lblStreak">Loss Streak / State</span></label>
+            <select id="selStreak">
+              <option value="0">0 Loss (1900 bonus)</option>
+              <option value="1" selected>1 Loss (2400 bonus)</option>
+              <option value="2">2 Losses (2900 bonus)</option>
+              <option value="3">3+ Losses (3400 max)</option>
+            </select>
+          </div>
+          <div class="ctrl" style="display:flex; flex-direction:column; justify-content:flex-end;">
+            <button class="btn-lock" id="runMcBtn" type="button" style="padding:8px 12px; font-size:12.5px;">Re-Run 2,000 Trials</button>
+          </div>
+        </div>
+
+        <div class="econ-list" id="econList"></div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h3 class="card-title">K-Means Opponent Tendency Radar &amp; Counter-Strat</h3>
+          <span class="tag tag-purple" id="oppArchBadge">AGGRO_FORCE_EXECUTION</span>
+        </div>
+
+        <div class="opp-tabs">
+          <button class="opp-btn active" data-opp="aggro" id="oppAggro" type="button">PRX-Style Aggro</button>
+          <button class="opp-btn" data-opp="macro" id="oppMacro" type="button">FNC-Style Macro</button>
+          <button class="opp-btn" data-opp="hybrid" id="oppHybrid" type="button">GenG-Style Hybrid</button>
+        </div>
+
+        <div style="display:grid; grid-template-columns:190px 1fr; gap:12px; align-items:center;">
+          <svg id="radarSvg" width="190" height="175" viewBox="0 0 200 185" role="img" aria-label="Opponent Tendency Radar"></svg>
+          <div>
+            <div style="font-size:13px; font-weight:800; color:#38BDF8;" id="stratHeadline">Loading...</div>
+            <div style="margin-top:6px; display:flex; gap:6px; flex-wrap:wrap;" id="priorityPicksRow"></div>
+            <ul class="strat-list" id="stratCallsList"></ul>
+          </div>
+        </div>
+      </article>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    StratForge C9 v2.2.0 · MIT License · Cloud9 × JetBrains Sky's The Limit Hackathon 2026–2027 · Author: Jiarui Liu (Kunming University of Science and Technology) · Zero External CDNs
+  </footer>
+
+<script>
+(function () {
+  "use strict";
+
+  const DATA = {
+    valorant: {
+      label: "VALORANT 5V5",
+      roster: {
+        Jett: { role: "Duelist", base: 52.4 }, Raze: { role: "Duelist", base: 52.8 }, Neon: { role: "Duelist", base: 51.6 },
+        Omen: { role: "Controller", base: 53.0 }, Viper: { role: "Controller", base: 52.6 }, Clove: { role: "Controller", base: 51.9 },
+        Sova: { role: "Initiator", base: 52.5 }, Fade: { role: "Initiator", base: 51.8 }, Kayo: { role: "Initiator", base: 51.4 },
+        Breach: { role: "Initiator", base: 51.7 }, Cypher: { role: "Sentinel", base: 52.9 }, Killjoy: { role: "Sentinel", base: 52.2 }
+      },
+      synergy: {
+        "Jett|Omen": 3.4, "Jett|Sova": 3.1, "Raze|Fade": 3.8, "Raze|Omen": 2.9, "Raze|Breach": 3.5,
+        "Neon|Breach": 3.9, "Viper|Cypher": 3.3, "Viper|Killjoy": 2.8, "Omen|Cypher": 2.6,
+        "Omen|Sova": 2.7, "Kayo|Jett": 2.5, "Fade|Cypher": 2.4, "Clove|Neon": 2.9
+      },
+      counters: {
+        "Cypher>Jett": 3.2, "Cypher>Neon": 3.7, "Kayo>Cypher": 3.4, "Kayo>Killjoy": 3.6,
+        "Sova>Cypher": 2.9, "Raze>Killjoy": 3.1, "Raze>Cypher": 2.4, "Breach>Viper": 2.3,
+        "Fade>Omen": 2.1, "Viper>Neon": 2.6, "Omen>Killjoy": 1.9, "Sova>Viper": 2.2
+      },
+      defaultBlue: ["Jett", "Sova", "Cypher", "Kayo"],
+      defaultRed: ["Neon", "Viper", "Fade", "Killjoy"],
+      defaultBans: ["Raze"]
+    },
+    lol: {
+      label: "LEAGUE OF LEGENDS 5V5",
+      roster: {
+        Ksante: { role: "Top", base: 52.3 }, Rumble: { role: "Top", base: 52.6 }, Gnar: { role: "Top", base: 51.8 },
+        Vi: { role: "Jungle", base: 52.4 }, Sejuani: { role: "Jungle", base: 52.0 }, Maokai: { role: "Jungle", base: 52.2 },
+        Azir: { role: "Mid", base: 53.1 }, Ahri: { role: "Mid", base: 52.5 }, Orianna: { role: "Mid", base: 52.4 },
+        Kaisa: { role: "ADC", base: 52.7 }, Jinx: { role: "ADC", base: 52.2 }, Varus: { role: "ADC", base: 52.0 },
+        Nautilus: { role: "Support", base: 52.6 }, Rell: { role: "Support", base: 52.3 }, Renata: { role: "Support", base: 51.9 }
+      },
+      synergy: {
+        "Vi|Ahri": 3.9, "Vi|Kaisa": 3.4, "Nautilus|Kaisa": 3.8, "Rell|Rumble": 3.6, "Rell|Orianna": 3.7,
+        "Sejuani|Ksante": 3.1, "Maokai|Varus": 3.3, "Orianna|Jinx": 2.9, "Renata|Azir": 3.2,
+        "Nautilus|Varus": 2.8, "Gnar|Azir": 2.6
+      },
+      counters: {
+        "Renata>Nautilus": 3.3, "Renata>Vi": 3.1, "Maokai>Ahri": 2.7, "Rumble>Ksante": 2.9,
+        "Azir>Orianna": 2.2, "Vi>Jinx": 3.5, "Nautilus>Jinx": 2.8, "Varus>Kaisa": 2.4,
+        "Ksante>Gnar": 2.1, "Sejuani>Rumble": 2.3
+      },
+      defaultBlue: ["Ksante", "Maokai", "Azir", "Varus"],
+      defaultRed: ["Rumble", "Vi", "Ahri", "Kaisa", "Nautilus"],
+      defaultBans: ["Orianna"]
+    }
+  };
+
+  const OPPONENTS = {
+    aggro: {
+      archetype: "AGGRO_FORCE_EXECUTION",
+      axes: [0.89, 0.81, 0.30, 0.27],
+      valorant: {
+        headline: "Anti-Rush Utility Layering + Deep Sentinel Anchor",
+        picks: ["Cypher", "Viper", "Kayo"],
+        calls: [
+          "Hold early choke mollies at 1:35; avoid dry ego-peeks vs force-buy Stingers.",
+          "Deploy Cypher/Viper one-way stalls on A-Main to force 20s delay & clean retake.",
+          "Call anti-eco heavy-shield crossfires on Round 2 to punish 81% enemy force tendency."
+        ]
+      },
+      lol: {
+        headline: "Anti-Dive Disengage Scaling + River Counter-Gank",
+        picks: ["Renata", "Maokai", "Azir"],
+        calls: [
+          "Draft Renata Glasc / Maokai to counter Vi+Nautilus forced engages at Herald.",
+          "Ward tri-brush at 2:30 and trade cross-map turret plates on 4-man bot dives."
+        ]
+      }
+    },
+    macro: {
+      archetype: "DEFAULT_MACRO_CONTROL",
+      axes: [0.25, 0.21, 0.88, 0.81],
+      valorant: {
+        headline: "Early Info Crunch + Split-Mid Tempo Acceleration",
+        picks: ["Breach", "Neon", "Sova"],
+        calls: [
+          "Break slow defaults via Sova dart + Breach stun Mid crunch before 1:10.",
+          "Fake extremities with Omen paranoia to force early utility rotation, then hit weak anchor.",
+          "Hold dedicated flank sentinel utility against late-round lurkers."
+        ]
+      },
+      lol: {
+        headline: "Hard-Engage Pick Comp + Early Voidgrub Snowball",
+        picks: ["Vi", "Ahri", "Nautilus"],
+        calls: [
+          "Accelerate tempo pre-20 min with Vi + Ahri sidelane pick chains.",
+          "Stack Voidgrubs and deny slow late-game Baron vision chokepoints."
+        ]
+      }
+    },
+    hybrid: {
+      archetype: "ADAPTIVE_TEMPO_HYBRID",
+      axes: [0.52, 0.44, 0.56, 0.50],
+      valorant: {
+        headline: "Double-Controller Map Conditioning & Ult-Econ Control",
+        picks: ["Omen", "Raze", "Fade"],
+        calls: [
+          "Contest ultimate orbs to disrupt Viper/Killjoy breakpoint rounds.",
+          "Alternate fast B-executes with 0:35 late splits to tax mid-round calling."
+        ]
+      },
+      lol: {
+        headline: "Flex-Pick Teamfight Wombo + Objective Control",
+        picks: ["Rell", "Orianna", "Rumble"],
+        calls: [
+          "Pair Rell + Orianna/Rumble for choke-point Dragon Soul teamfight dominance.",
+          "Maintain TP flank advantage for 1-3-1 Baron setup after minute 22."
+        ]
+      }
+    }
+  };
+
+  // Deterministic PRNG (Mulberry32) for reproducible 2,000-trial browser Monte Carlo
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function randNormal(rng) {
+    const u = Math.max(1e-7, rng());
+    const v = rng();
+    return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+  }
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function pairSyn(g, a, b) {
+    const m = DATA[g].synergy;
+    return m[a + "|" + b] || m[b + "|" + a] || 0;
+  }
+  function pairCtr(g, a, b) {
+    const m = DATA[g].counters;
+    return (m[a + ">" + b] || 0) - (m[b + ">" + a] || 0);
+  }
+
+  function roleIntegrity(g, picks) {
+    if (!picks.length) return { score: 0, warnings: [] };
+    const counts = {};
+    picks.forEach(p => { const r = DATA[g].roster[p].role; counts[r] = (counts[r] || 0) + 1; });
+    let pen = 0;
+    const warnings = [];
+    if (g === "valorant") {
+      if (picks.length >= 4) {
+        if (!counts.Controller) { pen -= 7.5; warnings.push("Missing Controller (zero smoke denial)"); }
+        if (!counts.Initiator) { pen -= 4.8; warnings.push("Missing Initiator (low info/flash)"); }
+      }
+      if ((counts.Duelist || 0) >= 3) { pen -= (counts.Duelist - 2) * 5.2; warnings.push("Over-stacked Duelists (" + counts.Duelist + ")"); }
+      if (picks.length === 5 && counts.Duelist && counts.Controller && counts.Initiator && counts.Sentinel) pen += 2.6;
+    } else {
+      Object.entries(counts).forEach(([r, c]) => {
+        if (c > 1) { pen -= (c - 1) * 7.8; warnings.push("Duplicate " + r + " (" + c + "x)"); }
+      });
+      if (picks.length === 5 && ["Top", "Jungle", "Mid", "ADC", "Support"].every(r => counts[r] === 1)) pen += 3.0;
+    }
+    return { score: Number(pen.toFixed(2)), warnings };
+  }
+
+  function evaluateDraft(g, blue, red) {
+    const roster = DATA[g].roster;
+    const baseB = blue.reduce((s, p) => s + (roster[p].base - 50), 0);
+    const baseR = red.reduce((s, p) => s + (roster[p].base - 50), 0);
+    let synB = 0, synR = 0;
+    for (let i = 0; i < blue.length; i++) for (let j = i + 1; j < blue.length; j++) synB += pairSyn(g, blue[i], blue[j]);
+    for (let i = 0; i < red.length; i++) for (let j = i + 1; j < red.length; j++) synR += pairSyn(g, red[i], red[j]);
+    let ctr = 0;
+    blue.forEach(b => red.forEach(r => { ctr += pairCtr(g, b, r); }));
+    const roleB = roleIntegrity(g, blue);
+    const roleR = roleIntegrity(g, red);
+    const net = (baseB - baseR) * 0.65 + (synB - synR) * 0.90 + ctr * 1.05 + (roleB.score - roleR.score) * 1.15;
+    const bluePct = Number((100 / (1 + Math.exp(-0.115 * net))).toFixed(2));
+    return {
+      bluePct,
+      redPct: Number((100 - bluePct).toFixed(2)),
+      net: Number(net.toFixed(2)),
+      baseDelta: Number((baseB - baseR).toFixed(2)),
+      synB: Number(synB.toFixed(2)),
+      ctr: Number(ctr.toFixed(2)),
+      roleScore: roleB.score,
+      warnings: roleB.warnings
+    };
+  }
+
+  function recommendNext(g, blue, red, bans) {
+    if (blue.length >= 5) return [];
+    const taken = new Set([...blue, ...red, ...bans]);
+    const base = evaluateDraft(g, blue, red).bluePct;
+    const out = [];
+    Object.entries(DATA[g].roster).forEach(([unit, meta]) => {
+      if (taken.has(unit)) return;
+      const sim = evaluateDraft(g, [...blue, unit], red);
+      const delta = Number((sim.bluePct - base).toFixed(2));
+      const syns = blue.filter(p => pairSyn(g, unit, p) >= 2.4);
+      const ctrs = red.filter(r => pairCtr(g, unit, r) >= 2.0);
+      const notes = [meta.role];
+      if (syns.length) notes.push("Syn: " + syns.join(", "));
+      if (ctrs.length) notes.push("Counters: " + ctrs.join(", "));
+      out.push({ unit, role: meta.role, proj: sim.bluePct, delta, rationale: notes.join(" · ") });
+    });
+    out.sort((a, b) => (b.delta - a.delta) || (b.proj - a.proj));
+    return out.slice(0, 3);
+  }
+
+  function simulateEconomy(g, ourCred, enemyCred, streak, draftWinPct, seed) {
+    const trials = 2000;
+    const rng = mulberry32(seed);
+    const draftEdge = (draftWinPct - 50) / 100;
+    if (g === "valorant") {
+      const tiers = {
+        FULL_BUY: { cost: 3900, fp: 1.0, arm: 1.0 },
+        FORCE_BUY: { cost: 3050, fp: 0.81, arm: 0.82 },
+        HALF_BUY: { cost: 2650, fp: 0.77, arm: 0.84 },
+        ECO_SAVE: { cost: 900, fp: 0.44, arm: 0.56 }
+      };
+      const eTier = enemyCred >= 3800 ? "FULL_BUY" : enemyCred >= 2400 ? "HALF_BUY" : "ECO_SAVE";
+      const ePow = tiers[eTier].fp * 0.65 + tiers[eTier].arm * 0.35;
+      const lossBonus = Math.min(3400, 1900 + streak * 500);
+      const res = Object.entries(tiers).map(([name, cfg]) => {
+        const affordable = ourCred >= cfg.cost - 350;
+        const effFp = affordable ? cfg.fp : cfg.fp * 0.58;
+        const oPow = effFp * 0.65 + cfg.arm * 0.35;
+        const baseP = 1 / (1 + Math.exp(-((oPow - ePow) * 4.4 + draftEdge * 1.8)));
+        let wins = 0;
+        for (let i = 0; i < trials; i++) {
+          const p = Math.max(0.03, Math.min(0.97, baseP + randNormal(rng) * 0.085));
+          if (rng() < p) wins += 1;
+        }
+        const wp = wins / trials;
+        const ci = Number((1.96 * Math.sqrt(Math.max(1e-9, wp * (1 - wp) / trials)) * 100).toFixed(2));
+        const nextCred = (ourCred - Math.min(ourCred, cfg.cost)) + lossBonus;
+        const nextFull = nextCred >= 3900;
+        const nextWin = nextFull ? 0.60 + draftEdge * 0.4 : 0.22 + draftEdge * 0.25;
+        const ev = Number((wp * 1.62 + (1 - wp) * nextWin).toFixed(3));
+        return { strategy: name, affordable, winPct: Number((wp * 100).toFixed(2)), ci, nextCred, nextFull, ev };
+      });
+      res.sort((a, b) => (Number(b.affordable) - Number(a.affordable)) || (b.ev - a.ev));
+      return { recommended: res[0].strategy, options: res };
+    } else {
+      const goldDiff = ourCred - enemyCred;
+      const calls = [
+        { name: "CONTEST_OBJECTIVE_5V5", shift: 0.0, mult: 1.0 },
+        { name: "VISION_TRAP_PICK_SETUP", shift: 0.03, mult: 0.94 },
+        { name: "CROSS_MAP_TURRET_TRADE", shift: -0.05, mult: 0.82 }
+      ];
+      const res = calls.map(c => {
+        const baseP = 1 / (1 + Math.exp(-((goldDiff / 3500) * 0.95 + draftEdge * 1.9 + c.shift * 3.0 + (streak > 0 ? 0.04 : 0))));
+        let wins = 0;
+        for (let i = 0; i < trials; i++) {
+          const p = Math.max(0.04, Math.min(0.96, baseP + randNormal(rng) * 0.07));
+          if (rng() < p) wins += 1;
+        }
+        const wp = wins / trials;
+        const ci = Number((1.96 * Math.sqrt(Math.max(1e-9, wp * (1 - wp) / trials)) * 100).toFixed(2));
+        const ev = Number((wp * c.mult * 1.5 + (1 - wp) * (c.name === "CROSS_MAP_TURRET_TRADE" ? 0.45 : 0.15)).toFixed(3));
+        return { strategy: c.name, affordable: true, winPct: Number((wp * 100).toFixed(2)), ci, nextCred: goldDiff, nextFull: goldDiff >= 0, ev };
+      });
+      res.sort((a, b) => b.ev - a.ev);
+      return { recommended: res[0].strategy, options: res };
+    }
+  }
+
+  // State
+  let game = "valorant";
+  let pickMode = "blue";
+  let blue = [];
+  let red = [];
+  let bans = [];
+  let activeOpp = "aggro";
+  let simSeed = 2026;
+
+  function resetGame(g) {
+    game = g;
+    blue = DATA[g].defaultBlue.slice();
+    red = DATA[g].defaultRed.slice();
+    bans = DATA[g].defaultBans.slice();
+    const rOur = document.getElementById("rngOurCred");
+    const rEn = document.getElementById("rngEnemyCred");
+    const sel = document.getElementById("selStreak");
+    if (g === "valorant") {
+      document.getElementById("lblOurCred").textContent = "C9 Avg Credits";
+      document.getElementById("lblEnemyCred").textContent = "Enemy Avg Credits";
+      document.getElementById("lblStreak").textContent = "Loss Streak Bonus";
+      sel.innerHTML =
+        '<option value="0">0 Loss (1900 bonus)</option>' +
+        '<option value="1" selected>1 Loss (2400 bonus)</option>' +
+        '<option value="2">2 Losses (2900 bonus)</option>' +
+        '<option value="3">3+ Losses (3400 max)</option>';
+      rOur.min = 800; rOur.max = 6000; rOur.step = 100; rOur.value = 2900;
+      rEn.min = 800; rEn.max = 6000; rEn.step = 100; rEn.value = 4500;
+    } else {
+      document.getElementById("lblOurCred").textContent = "C9 Team Gold";
+      document.getElementById("lblEnemyCred").textContent = "Enemy Team Gold";
+      document.getElementById("lblStreak").textContent = "Objective Stakes";
+      sel.innerHTML =
+        '<option value="0">Neutral Map State</option>' +
+        '<option value="1" selected>Baron Nashor Contest</option>' +
+        '<option value="2">Dragon Soul Point</option>' +
+        '<option value="3">Elder Dragon / Match Point</option>';
+      rOur.min = 25000; rOur.max = 65000; rOur.step = 500; rOur.value = 46500;
+      rEn.min = 25000; rEn.max = 65000; rEn.step = 500; rEn.value = 43500;
+    }
+    renderAll();
+  }
+
+  function renderHeatmap() {
+    const svg = document.getElementById("heatmapSvg");
+    let out = '<rect x="0" y="0" width="760" height="205" rx="8" fill="#091020"/>';
+    if (!blue.length || !red.length) {
+      out += '<text x="380" y="108" text-anchor="middle" fill="#64748B" font-size="13">Select Blue and Red picks to inspect pairwise counter matrix</text>';
+      svg.innerHTML = out;
+      return;
+    }
+    const cellW = 112, cellH = 30, startX = 138, startY = 38;
+    red.forEach((r, ci) => {
+      out += '<text x="' + (startX + ci * cellW + cellW / 2) + '" y="24" text-anchor="middle" fill="#FF758F" font-size="11.5" font-weight="800">' + esc(r) + '</text>';
+    });
+    blue.forEach((b, ri) => {
+      const y = startY + ri * (cellH + 4);
+      out += '<text x="126" y="' + (y + 19) + '" text-anchor="end" fill="#38BDF8" font-size="11.5" font-weight="800">' + esc(b) + '</text>';
+      red.forEach((r, ci) => {
+        const edge = pairCtr(game, b, r);
+        const x = startX + ci * cellW;
+        const fill = edge > 0.5 ? "rgba(0,229,155,0.28)" : edge < -0.5 ? "rgba(255,77,109,0.28)" : "rgba(148,163,184,0.12)";
+        const stroke = edge > 0.5 ? "#00E59B" : edge < -0.5 ? "#FF4D6D" : "#334155";
+        const txtColor = edge > 0.5 ? "#6EE7B7" : edge < -0.5 ? "#FDA4AF" : "#94A3B8";
+        const label = edge === 0 ? "0.0" : (edge > 0 ? "+" : "") + edge.toFixed(1);
+        out += '<rect x="' + (x + 4) + '" y="' + y + '" width="' + (cellW - 8) + '" height="' + cellH + '" rx="5" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1"/>';
+        out += '<text x="' + (x + cellW / 2) + '" y="' + (y + 19) + '" text-anchor="middle" fill="' + txtColor + '" font-size="11.5" font-weight="800">' + label + '</text>';
+      });
+    });
+    svg.innerHTML = out;
+  }
+
+  function renderRadar() {
+    const opp = OPPONENTS[activeOpp];
+    const plan = opp[game];
+    document.getElementById("oppArchBadge").textContent = opp.archetype;
+    document.getElementById("stratHeadline").textContent = plan.headline;
+    document.getElementById("priorityPicksRow").innerHTML = plan.picks
+      .map(p => '<span class="tag tag-c9">Priority: ' + esc(p) + '</span>').join("");
+    document.getElementById("stratCallsList").innerHTML = plan.calls
+      .map(c => '<li>' + esc(c) + '</li>').join("");
+
+    const svg = document.getElementById("radarSvg");
+    const cx = 100, cy = 94, r = 62;
+    const labels = ["Aggro", "Force", "Macro", "Stack"];
+    const angles = [-Math.PI / 2, 0, Math.PI / 2, Math.PI];
+    let markup = '<rect x="0" y="0" width="200" height="185" rx="8" fill="#091020"/>';
+    [0.33, 0.66, 1.0].forEach(lvl => {
+      const pts = angles.map(a => (cx + Math.cos(a) * r * lvl).toFixed(1) + "," + (cy + Math.sin(a) * r * lvl).toFixed(1)).join(" ");
+      markup += '<polygon points="' + pts + '" fill="none" stroke="#233354" stroke-width="1"/>';
+    });
+    const polyPts = opp.axes.map((v, i) => (cx + Math.cos(angles[i]) * r * v).toFixed(1) + "," + (cy + Math.sin(angles[i]) * r * v).toFixed(1)).join(" ");
+    markup += '<polygon points="' + polyPts + '" fill="rgba(168,85,247,0.34)" stroke="#C084FC" stroke-width="2.2"/>';
+    angles.forEach((a, i) => {
+      const lx = cx + Math.cos(a) * (r + 17);
+      const ly = cy + Math.sin(a) * (r + 15) + 4;
+      markup += '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="middle" fill="#94A3B8" font-size="10.5" font-weight="700">' + labels[i] + '</text>';
+    });
+    svg.innerHTML = markup;
+  }
+
+  function renderAll() {
+    document.getElementById("activeGameTag").textContent = DATA[game].label;
+    const ev = evaluateDraft(game, blue, red);
+
+    document.getElementById("blueWinTxt").textContent = ev.bluePct.toFixed(1) + "%";
+    document.getElementById("redWinTxt").textContent = ev.redPct.toFixed(1) + "%";
+    document.getElementById("netAdvTxt").textContent = "Net Advantage: " + (ev.net >= 0 ? "+" : "") + ev.net + " pts";
+    document.getElementById("winProbFill").style.width = ev.bluePct + "%";
+
+    document.getElementById("stBase").textContent = (ev.baseDelta >= 0 ? "+" : "") + ev.baseDelta;
+    document.getElementById("stSyn").textContent = "+" + ev.synB;
+    document.getElementById("stCtr").textContent = (ev.ctr >= 0 ? "+" : "") + ev.ctr;
+    document.getElementById("stRole").textContent = (ev.roleScore >= 0 ? "+" : "") + ev.roleScore;
+
+    const warn = document.getElementById("roleWarnStrip");
+    if (ev.warnings.length) {
+      warn.textContent = "Composition Warning: " + ev.warnings.join(" | ");
+      warn.classList.add("visible");
+    } else {
+      warn.classList.remove("visible");
+    }
+
+    document.getElementById("blueCount").textContent = String(blue.length);
+    document.getElementById("redCount").textContent = String(red.length);
+    document.getElementById("blueSlots").innerHTML = blue.map(u =>
+      '<span class="pick-chip blue" data-remove="blue" data-unit="' + esc(u) + '">' + esc(u) + ' <small>' + esc(DATA[game].roster[u].role) + ' ×</small></span>'
+    ).join("");
+    document.getElementById("redSlots").innerHTML = red.map(u =>
+      '<span class="pick-chip red" data-remove="red" data-unit="' + esc(u) + '">' + esc(u) + ' <small>' + esc(DATA[game].roster[u].role) + ' ×</small></span>'
+    ).join("");
+    document.getElementById("banStrip").innerHTML = '<span class="mono" style="color:#94A3B8;">Bans:</span>' + bans.map(u =>
+      '<span class="pick-chip ban" data-remove="ban" data-unit="' + esc(u) + '">' + esc(u) + ' ×</span>'
+    ).join("");
+
+    const taken = new Set([...blue, ...red, ...bans]);
+    document.getElementById("rosterGrid").innerHTML = Object.entries(DATA[game].roster).map(([u, meta]) =>
+      '<button class="unit-btn" type="button" data-pick="' + esc(u) + '" ' + (taken.has(u) ? "disabled" : "") + '>' +
+      '<span class="u-name">' + esc(u) + '</span><span class="u-role">' + esc(meta.role) + ' · ' + meta.base.toFixed(1) + '</span></button>'
+    ).join("");
+
+    const recs = recommendNext(game, blue, red, bans);
+    document.getElementById("recGrid").innerHTML = recs.length === 0
+      ? '<div class="mono" style="grid-column:1/-1; color:#00E59B;">Cloud9 5-player draft locked! Run Monte Carlo economy simulation on the right -></div>'
+      : recs.map(r =>
+          '<div class="rec-card"><div><div style="display:flex; justify-content:space-between; align-items:center;"><strong>' + esc(r.unit) + '</strong><span class="tag tag-green">' + (r.delta >= 0 ? "+" : "") + r.delta + '%</span></div>' +
+          '<div style="font-size:11px; color:#94A3B8; margin-top:4px;">' + esc(r.rationale) + '</div></div>' +
+          '<button class="btn-lock" type="button" data-lock-rec="' + esc(r.unit) + '">Lock ' + esc(r.unit) + ' (' + r.proj.toFixed(1) + '%)</button></div>'
+        ).join("");
+
+    renderHeatmap();
+
+    // Economy Monte Carlo
+    const ourCred = Number(document.getElementById("rngOurCred").value);
+    const enemyCred = Number(document.getElementById("rngEnemyCred").value);
+    const streak = Number(document.getElementById("selStreak").value);
+    document.getElementById("valOurCred").textContent = String(ourCred);
+    document.getElementById("valEnemyCred").textContent = String(enemyCred);
+    const econ = simulateEconomy(game, ourCred, enemyCred, streak, ev.bluePct, simSeed);
+    document.getElementById("econRecBadge").textContent = "BEST EV: " + econ.recommended;
+    document.getElementById("econList").innerHTML = econ.options.map(o => {
+      const best = o.strategy === econ.recommended;
+      const affordTag = game === "valorant" ? (o.affordable ? "AFFORDABLE" : "UNAFFORDABLE") : "CALLABLE";
+      const subRight = game === "valorant"
+        ? "Next Loss Bank: " + o.nextCred + (o.nextFull ? " (Full Buy Ready)" : " (Broken)")
+        : "Gold Diff: " + (o.nextCred >= 0 ? "+" : "") + o.nextCred;
+      return '<div class="econ-row ' + (best ? "best" : "") + '">' +
+        '<div class="econ-top"><span>' + esc(o.strategy) + ' <span class="mono" style="color:' + (o.affordable ? "#34D399" : "#FF758F") + '; font-size:10.5px;">[' + affordTag + ']</span></span>' +
+        '<span class="mono" style="color:#38BDF8;">EV ' + o.ev.toFixed(3) + '</span></div>' +
+        '<div class="econ-bar"><div style="width:' + Math.min(100, o.winPct) + '%;"></div></div>' +
+        '<div class="econ-meta"><span>Round Win: <strong>' + o.winPct.toFixed(1) + '%</strong> ±' + o.ci + '% (95% CI)</span><span>' + esc(subRight) + '</span></div></div>';
+    }).join("");
+
+    renderRadar();
+    bindDynamicEvents();
+  }
+
+  function bindDynamicEvents() {
+    document.querySelectorAll("[data-pick]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const u = btn.getAttribute("data-pick");
+        if (pickMode === "blue" && blue.length < 5) blue.push(u);
+        else if (pickMode === "red" && red.length < 5) red.push(u);
+        else if (pickMode === "ban" && bans.length < 5) bans.push(u);
+        renderAll();
+      });
+    });
+    document.querySelectorAll("[data-remove]").forEach(chip => {
+      chip.addEventListener("click", () => {
+        const side = chip.getAttribute("data-remove");
+        const u = chip.getAttribute("data-unit");
+        if (side === "blue") blue = blue.filter(x => x !== u);
+        if (side === "red") red = red.filter(x => x !== u);
+        if (side === "ban") bans = bans.filter(x => x !== u);
+        renderAll();
+      });
+    });
+    document.querySelectorAll("[data-lock-rec]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const u = btn.getAttribute("data-lock-rec");
+        if (blue.length < 5 && !blue.includes(u)) {
+          blue.push(u);
+          renderAll();
+        }
+      });
+    });
+  }
+
+  // Static Event Listeners
+  document.getElementById("btnGameVal").addEventListener("click", () => {
+    document.getElementById("btnGameVal").classList.add("active");
+    document.getElementById("btnGameLol").classList.remove("active");
+    resetGame("valorant");
+  });
+  document.getElementById("btnGameLol").addEventListener("click", () => {
+    document.getElementById("btnGameLol").classList.add("active");
+    document.getElementById("btnGameVal").classList.remove("active");
+    resetGame("lol");
+  });
+  document.getElementById("resetDraftBtn").addEventListener("click", () => resetGame(game));
+
+  function setPickMode(m) {
+    pickMode = m;
+    document.getElementById("modeBlue").className = "mbtn" + (m === "blue" ? " active-blue" : "");
+    document.getElementById("modeRed").className = "mbtn" + (m === "red" ? " active-red" : "");
+    document.getElementById("modeBan").className = "mbtn" + (m === "ban" ? " active-ban" : "");
+  }
+  document.getElementById("modeBlue").addEventListener("click", () => setPickMode("blue"));
+  document.getElementById("modeRed").addEventListener("click", () => setPickMode("red"));
+  document.getElementById("modeBan").addEventListener("click", () => setPickMode("ban"));
+
+  ["rngOurCred", "rngEnemyCred", "selStreak"].forEach(id => {
+    document.getElementById(id).addEventListener("input", renderAll);
+  });
+  document.getElementById("runMcBtn").addEventListener("click", () => {
+    simSeed += 17;
+    renderAll();
+  });
+
+  document.querySelectorAll(".opp-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".opp-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeOpp = btn.getAttribute("data-opp");
+      renderRadar();
+    });
+  });
+
+  resetGame("valorant");
+})();
+</script>
+</body>
+</html>
