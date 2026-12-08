@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>StratForge C9 — VALORANT &amp; LoL Draft-to-Economy Tactical Copilot</title>
+<title>StratForge — VALORANT &amp; LoL Draft-to-Economy Tactical Copilot</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='%23070B14' stroke='%2300AEEF' stroke-width='4'/%3E%3Cpath d='M16 42 L32 16 L48 42 Z' fill='none' stroke='%2300AEEF' stroke-width='4.5'/%3E%3Ccircle cx='32' cy='34' r='5' fill='%239D4EDD'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -310,7 +310,7 @@
       </svg>
       <div>
         <h1>STRATFORGE C9 · Tactical Draft &amp; Economy Copilot</h1>
-        <div class="sub">Cloud9 × JetBrains Sky's The Limit 2026 · Real-Time VALORANT &amp; LoL Decision Engine</div>
+        <div class="sub">Real-Time VALORANT &amp; LoL Draft-to-Economy Decision Engine</div>
       </div>
     </div>
 
@@ -335,7 +335,7 @@
         </div>
 
         <div class="prob-header">
-          <div><span class="tag tag-c9">CLOUD9 (BLUE)</span> <span class="prob-big" style="color:#38BDF8;" id="blueWinTxt">50.0%</span></div>
+          <div><span class="tag tag-c9">BLUE TEAM</span> <span class="prob-big" style="color:#38BDF8;" id="blueWinTxt">50.0%</span></div>
           <div class="mono" id="netAdvTxt">Net Advantage: 0.0 pts</div>
           <div><span class="prob-big" style="color:#FF758F;" id="redWinTxt">50.0%</span> <span class="tag tag-red">OPPONENT (RED)</span></div>
         </div>
@@ -352,7 +352,7 @@
 
         <div class="draft-cols">
           <div class="team-box blue">
-            <div style="font-size:12px; font-weight:800; color:#38BDF8;">CLOUD9 PICKS (<span id="blueCount">0</span>/5) · Click chip to remove</div>
+            <div style="font-size:12px; font-weight:800; color:#38BDF8;">BLUE PICKS (<span id="blueCount">0</span>/5) · Click chip to remove</div>
             <div class="slot-list" id="blueSlots"></div>
           </div>
           <div class="team-box red">
@@ -363,7 +363,7 @@
 
         <div class="mode-bar">
           <div class="mode-btns">
-            <button class="mbtn active-blue" id="modeBlue" type="button">+ Pick Cloud9 (Blue)</button>
+            <button class="mbtn active-blue" id="modeBlue" type="button">+ Pick Blue Team</button>
             <button class="mbtn" id="modeRed" type="button">+ Pick Opponent (Red)</button>
             <button class="mbtn" id="modeBan" type="button">× Add Ban</button>
           </div>
@@ -448,7 +448,7 @@
   </main>
 
   <footer class="footer">
-    StratForge C9 v2.2.0 · MIT License · Cloud9 × JetBrains Sky's The Limit Hackathon 2026–2027 · Author: Jiarui Liu (Kunming University of Science and Technology) · Zero External CDNs
+    StratForge v2.2.0 · MIT License · Author: Jiarui Liu (PKU RA) · Zero External CDNs
   </footer>
 
 <script>
@@ -864,7 +864,7 @@
 
     const recs = recommendNext(game, blue, red, bans);
     document.getElementById("recGrid").innerHTML = recs.length === 0
-      ? '<div class="mono" style="grid-column:1/-1; color:#00E59B;">Cloud9 5-player draft locked! Run Monte Carlo economy simulation on the right -></div>'
+      ? '<div class="mono" style="grid-column:1/-1; color:#00E59B;">Blue Team 5-player draft locked! Run Monte Carlo economy simulation on the right -></div>'
       : recs.map(r =>
           '<div class="rec-card"><div><div style="display:flex; justify-content:space-between; align-items:center;"><strong>' + esc(r.unit) + '</strong><span class="tag tag-green">' + (r.delta >= 0 ? "+" : "") + r.delta + '%</span></div>' +
           '<div style="font-size:11px; color:#94A3B8; margin-top:4px;">' + esc(r.rationale) + '</div></div>' +

@@ -1,7 +1,7 @@
 """
 StratForge C9 — Real-Time VALORANT & League of Legends Draft-to-Economy Tactical Engine (v2.2.0)
 
-Designed for Cloud9 coaching staffs and esports analysts; built with JetBrains PyCharm / WebStorm / Junie.
+Designed for competitive esports coaching staffs and tactical analysts.
 Zero third-party dependencies — pure Python 3.11 standard library for deterministic CI and sub-10ms API speed.
 
 Modules:
@@ -186,7 +186,7 @@ def evaluate_draft(
     bans: Sequence[str] = (),
 ) -> Dict[str, Any]:
     """
-    Computes logistic draft win probability (0-100%) for Blue (Cloud9) vs Red (Opponent),
+    Computes logistic draft win probability (0-100%) for Blue Team vs Red Team,
     decomposed into Base Meta Rating, Intra-Team Synergy, Cross-Team Counter Delta,
     and Role Integrity Score.
     """
@@ -280,7 +280,7 @@ def recommend_next_picks(
 ) -> List[Dict[str, Any]]:
     """
     Evaluates every legal remaining agent/champion via marginal win-probability gain
-    and returns top-K counter-pick recommendations for Cloud9 (Blue).
+    and returns top-K counter-pick recommendations for Blue Team.
     """
     gkey, roster, syn_map, ctr_map = _get_game_tables(game)
     if len(blue_picks) >= 5:
@@ -550,7 +550,7 @@ def cluster_opponent_tendencies(
 
 
 def generate_counter_strat(archetype: str, game: str = "valorant") -> Dict[str, Any]:
-    """Produces coach-ready mid-series Counter-Strat playbooks for Cloud9."""
+    """Produces coach-ready mid-series Counter-Strat playbooks for Blue Team."""
     gkey = "valorant" if str(game).lower() == "valorant" else "lol"
     arch = str(archetype).upper()
 

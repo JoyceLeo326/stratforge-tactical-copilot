@@ -1,10 +1,9 @@
-# StratForge C9 — Real-Time VALORANT & LoL Draft-to-Economy Tactical Copilot
+# StratForge — Real-Time VALORANT & LoL Draft-to-Economy Tactical Copilot
 
-> **Cloud9 × JetBrains: Sky's The Limit Hackathon 2026–2027**  
 > **License**: MIT License  
-> **Builder**: Jiarui Liu (`jrleo326@gmail.com`) | Kunming University of Science and Technology
+> **Builder**: Jiarui Liu (`jrleo326@gmail.com`) | Research Assistant, Peking University
 
-StratForge C9 is an open-source, dual-title esports tactical analytics engine and command dashboard built for **Cloud9 coaching staffs and esports analysts** across **VALORANT** and **League of Legends**. It bridges live Ban/Pick synergy-and-counter game theory, 2,000-trial seeded Monte Carlo round economy & objective EV simulation, and pure-Python K-Means opponent tendency clustering into one sub-50ms workflow.
+StratForge is an open-source, dual-title esports tactical analytics engine and command dashboard built for **competitive esports coaching staffs and analysts** across **VALORANT** and **League of Legends**. It bridges live Ban/Pick synergy-and-counter game theory, 2,000-trial seeded Monte Carlo round economy & objective EV simulation, and pure-Python K-Means opponent tendency clustering into one sub-50ms workflow.
 
 ## Key Capabilities
 
@@ -20,13 +19,13 @@ StratForge C9 is an open-source, dual-title esports tactical analytics engine an
 4. **Zero-CDN Dark Esports Command Dashboard (`web/index.html`)**:
    - Instant VALORANT / LoL switching, interactive 5v5 draft board, live pairwise SVG Counter Heatmap, 2,000-trial Monte Carlo simulator, and 4-axis Opponent Radar.
 
-## JetBrains IDE + Junie AI Workflow (`.idea/` Included)
+## Local IDE Run Configurations (`.idea/` Included)
 
-This repository ships pre-configured for **JetBrains PyCharm / WebStorm + JetBrains Junie**:
+This repository ships with pre-configured local IDE run profiles:
 - `.idea/runConfigurations/Run_Tactical_Tests.xml` — One-click PyCharm test runner executing all **19 Python `unittest` cases** (`0.048s`).
 - `.idea/runConfigurations/Launch_Command_Dashboard.xml` — Launches the local static server (`python -m http.server 8099 --directory web`) directly inside JetBrains Run Tool Window.
 - `.idea/inspectionProfiles/Project_Default.xml` — Strict Python type-checker & unresolved-reference QA profile.
-- **How JetBrains + Junie Accelerated Development**:
+- **Local Development Workflow**:
   - Used PyCharm's Test Runner & Debugger to isolate the **R2b VALORANT Affordability Edge Case** (where unaffordable `FULL_BUY` at 2900 credits initially outranked `ECO_SAVE`), refactoring sorting keys with Junie-assisted boundary test generation (`test_19_valorant_economy_never_recommends_unaffordable_full_buy`).
   - Used WebStorm's SVG/JS inspection to build the zero-CDN browser Mulberry32 PRNG + pairwise counter heatmap with 0 console/page errors.
 
